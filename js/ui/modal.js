@@ -1,12 +1,12 @@
-import { memories } from "../data/memories.js";
+// =========================================
+// MODAL — Detail bintang kenangan (dinamis)
+// =========================================
 
 const modal = document.querySelector(".memory-modal");
 let lastOpenedTime = 0;
 let isMouseDownOnBackdrop = false;
 
-export function openMemory(id) {
-
-    const memory = memories.find(m => m.id == id);
+export function openMemory(memory) {
 
     if (!memory) return;
 
@@ -27,6 +27,7 @@ export function openMemory(id) {
         <div class="memory-card__body">
             <h2 class="memory-card__title">${memory.title}</h2>
             <p class="memory-card__date">${memory.date}</p>
+            ${memory.starName ? `<p class="memory-card__starname">${memory.starName}</p>` : ''}
             <p class="memory-card__quote">“${memory.quote}”</p>
             <p class="memory-card__story">${memory.story}</p>
             <button class="memory-card__close">Tutup</button>
@@ -42,8 +43,7 @@ export function openMemory(id) {
     const cardEl = modal.querySelector(".memory-card");
     if (cardEl) {
         cardEl.addEventListener("click", (e) => {
-            // Allow close buttons to trigger
-            if (!e.target.classList.contains("memory-card__close") && 
+            if (!e.target.classList.contains("memory-card__close") &&
                 !e.target.classList.contains("memory-card__close-icon")) {
                 e.stopPropagation();
             }
@@ -55,19 +55,18 @@ export function openMemory(id) {
         window.lenis.stop();
     }
 
-    gsap.fromTo(".memory-card", 
+    gsap.fromTo(".memory-card",
         { y: 60, opacity: 0, scale: 0.92 },
         { y: 0, opacity: 1, scale: 1, duration: 0.5, ease: "power3.out" }
     );
 
     // Lock body scroll
     document.body.style.overflow = "hidden";
-
 }
 
 export function closeMemory() {
     if (!modal.classList.contains("show")) return;
-    
+
     gsap.to(".memory-card", {
         y: 40,
         opacity: 0,
@@ -78,7 +77,6 @@ export function closeMemory() {
             modal.classList.remove("show");
             document.body.style.overflow = "";
 
-            // Resume Lenis smooth scroll
             if (window.lenis) {
                 window.lenis.start();
             }
@@ -93,7 +91,6 @@ modal.addEventListener("mousedown", (e) => {
 
 // Click overlay or close button to close
 modal.addEventListener("click", (e) => {
-    // 1. Explicit close buttons
     if (
         e.target.classList.contains("memory-card__close") ||
         e.target.classList.contains("memory-card__close-icon")
@@ -102,10 +99,8 @@ modal.addEventListener("click", (e) => {
         return;
     }
 
-    // 2. Prevent backdrop close within 500ms of opening (prevents double-clicks / tap releases from closing)
     if (Date.now() - lastOpenedTime < 500) return;
 
-    // 3. Only close if click AND mousedown both occurred directly on backdrop overlay
     if (e.target === modal && isMouseDownOnBackdrop) {
         closeMemory();
     }

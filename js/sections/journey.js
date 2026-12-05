@@ -4,11 +4,14 @@ export function initJourneySection() {
     renderJourneyTimeline();
 }
 
-export function renderJourneyTimeline() {
+export async function renderJourneyTimeline() {
     const journeyContainer = document.querySelector("#journey .journey-timeline");
     if (!journeyContainer) return;
 
-    const milestones = getStoredJourneyMilestones();
+    // Loading state
+    journeyContainer.innerHTML = `<div style="text-align:center; color:var(--muted); padding:40px;">Memuat perjalanan kita… ✨</div>`;
+
+    const milestones = await getStoredJourneyMilestones();
 
     if (milestones.length === 0) {
         journeyContainer.innerHTML = `
@@ -58,19 +61,21 @@ export function renderJourneyTimeline() {
             const title = titleEl ? titleEl.textContent : "kenangan ini";
 
             if (confirm(`Apakah Anda yakin ingin menghapus "${title}" dari Garis Waktu?`)) {
+                btn.disabled = true;
+                btn.textContent = "…";
+                const doDelete = async () => {
+                    try { await deleteJourneyMilestone(id); } catch (e) { console.warn(e); }
+                    await renderJourneyTimeline();
+                };
                 if (typeof gsap !== "undefined" && card) {
                     gsap.to(card, {
                         opacity: 0,
                         scale: 0.8,
                         duration: 0.3,
-                        onComplete: () => {
-                            deleteJourneyMilestone(id);
-                            renderJourneyTimeline();
-                        }
+                        onComplete: doDelete
                     });
                 } else {
-                    deleteJourneyMilestone(id);
-                    renderJourneyTimeline();
+                    doDelete();
                 }
             }
         });

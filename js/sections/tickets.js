@@ -1,73 +1,7 @@
 // =========================================
-// TIKET JALAN-JALAN & KENCAN KITA (DATE COUPON PASSES)
+// TIKET JALAN-JALAN & KENCAN KITA (Supabase)
 // =========================================
-
-const DEFAULT_TICKETS = [
-    {
-        id: "ticket-1",
-        category: "kencan",
-        title: "Tiket Nonton Bioskop Bareng",
-        location: "Bioskop XXI Favorit Kita",
-        date: "Sabtu Malam Ini • 19:30 WIB",
-        code: "COUPON-MOVIE-01",
-        note: "Aku yang traktir popcorn rasa karamel & minuman favoritmu ya! 🍿",
-        theme: "purple",
-        used: false
-    },
-    {
-        id: "ticket-2",
-        category: "kuliner",
-        title: "Voucher Berburu Kuliner & Ngopi",
-        location: "Kafe Senja & Night Market",
-        date: "Kapan Pun Kamu Laper",
-        code: "COUPON-FOOD-02",
-        note: "Bebas milih makanan apa aja sampai kenyang, gak usah mikirin diet! 🍰",
-        theme: "rose",
-        used: true
-    },
-    {
-        id: "ticket-3",
-        category: "jalan",
-        title: "Tiket Piknik Sore Ke Pantai",
-        location: "Pantai Sunset Aurora",
-        date: "Weekend Depan • 16:30 WIB",
-        code: "COUPON-BEACH-03",
-        note: "Duduk santai sambil menikmati deru ombak & angin sore berdua. 🌅",
-        theme: "cyan",
-        used: false
-    },
-    {
-        id: "ticket-4",
-        category: "bebas",
-        title: "Voucher Bebas Request (Wildcard)",
-        location: "Terserah Kamu!",
-        date: "Bebas Kapan Saja",
-        code: "COUPON-FREE-04",
-        note: "Kamu yang tentukan mau ke mana dan ngapain, aku siap nganterin! 🚗✨",
-        theme: "gold",
-        used: false
-    }
-];
-
-function getStoredTickets() {
-    try {
-        const data = localStorage.getItem("aurora_date_tickets");
-        if (data) {
-            return JSON.parse(data);
-        }
-    } catch (e) {
-        console.warn("Could not read date tickets from localStorage:", e);
-    }
-    return DEFAULT_TICKETS;
-}
-
-function saveTickets(tickets) {
-    try {
-        localStorage.setItem("aurora_date_tickets", JSON.stringify(tickets));
-    } catch (e) {
-        console.warn("Could not save date tickets to localStorage:", e);
-    }
-}
+import { getAllTickets, addTicket, deleteTicket, toggleTicketUsed } from "../data/ticketsStore.js";
 
 // Clean human-crafted Lucide / Feather inline SVG icons (No AI artifacts)
 const ICONS = {
@@ -88,12 +22,16 @@ const CATEGORY_NAMES = {
     bebas: "VOUCHER BEBAS"
 };
 
-export function initTicketsSection() {
+export async function initTicketsSection() {
     const container = document.getElementById("tickets-container");
     if (!container) return;
 
-    let tickets = getStoredTickets();
+    let tickets = [];
     let currentFilter = "all";
+
+    // Loading
+    container.innerHTML = `<div style="text-align:center; color:var(--muted); padding:40px;">Memuat tiket… ✨</div>`;
+    try { tickets = await getAllTickets(); } catch (e) { console.warn(e); }
 
     function renderTickets() {
         container.innerHTML = "";
@@ -122,15 +60,12 @@ export function initTicketsSection() {
             const categoryLabel = CATEGORY_NAMES[ticket.category] || "TIKET JALAN";
 
             card.innerHTML = `
-                <!-- Left Stub -->
                 <div class="ticket-stub-main">
                     <div class="ticket-top-bar">
                         <span class="ticket-category-tag">${categoryLabel}</span>
                         <div class="ticket-heart-icon">${ICONS.heart}</div>
                     </div>
-
                     <h3 class="ticket-title">${ticket.title}</h3>
-
                     <div class="ticket-details-list">
                         <div class="ticket-detail-item">
                             <span class="ticket-detail-icon">${ICONS.pin}</span>
@@ -141,27 +76,19 @@ export function initTicketsSection() {
                             <span class="ticket-detail-text"><strong>Waktu:</strong> ${ticket.date || 'Bebas Kapan Aja'}</span>
                         </div>
                     </div>
-
                     ${ticket.note ? `
                     <div class="ticket-note-box">
                         <span class="ticket-note-icon">${ICONS.sparkle}</span>
                         <span class="ticket-note-text">${ticket.note}</span>
                     </div>` : ''}
                 </div>
-
-                <!-- Perforated Divider Edge -->
                 <div class="ticket-divider"></div>
-
-                <!-- Right Stub -->
                 <div class="ticket-stub-side">
                     <div class="ticket-code-label">TICKET PASS</div>
                     <div class="ticket-code-val">${ticket.code || 'COUPON-LOVE'}</div>
-
-                    <!-- Stamp Badge -->
                     <div class="ticket-stamp-badge">
                         ${ticket.used ? 'TERPAKAI 💕' : 'SIAP PAKAI ✨'}
                     </div>
-
                     <div class="ticket-actions-group">
                         <button type="button" class="ticket-use-btn ${ticket.used ? 'is-used' : ''}" title="${ticket.used ? 'Batalkan Status Terpakai' : 'Gunakan Tiket Ini'}">
                             <span class="ticket-use-icon">${ICONS.check}</span>
@@ -174,35 +101,29 @@ export function initTicketsSection() {
                 </div>
             `;
 
-            // Toggle used / stamp status
             const useBtn = card.querySelector(".ticket-use-btn");
             if (useBtn) {
-                useBtn.addEventListener("click", () => {
-                    ticket.used = !ticket.used;
+                useBtn.addEventListener("click", async () => {
+                    useBtn.disabled = true;
+                    const newUsed = await toggleTicketUsed(ticket.id);
+                    ticket.used = newUsed;
                     card.classList.toggle("is-used", ticket.used);
                     useBtn.classList.toggle("is-used", ticket.used);
-                    
                     const badge = card.querySelector(".ticket-stamp-badge");
-                    if (badge) {
-                        badge.textContent = ticket.used ? 'TERPAKAI 💕' : 'SIAP PAKAI ✨';
-                    }
-
+                    if (badge) badge.textContent = ticket.used ? 'TERPAKAI 💕' : 'SIAP PAKAI ✨';
                     const label = useBtn.querySelector("span:last-child");
-                    if (label) {
-                        label.textContent = ticket.used ? 'Sudah Kepakai' : 'Gunakan Tiket';
-                    }
-
-                    saveTickets(tickets);
+                    if (label) label.textContent = ticket.used ? 'Sudah Kepakai' : 'Gunakan Tiket';
+                    useBtn.disabled = false;
                 });
             }
 
-            // Delete ticket
             const deleteBtn = card.querySelector(".ticket-delete-btn");
             if (deleteBtn) {
-                deleteBtn.addEventListener("click", () => {
+                deleteBtn.addEventListener("click", async () => {
                     if (confirm(`Hapus tiket "${ticket.title}"?`)) {
+                        deleteBtn.disabled = true;
+                        await deleteTicket(ticket.id);
                         tickets = tickets.filter(t => t.id !== ticket.id);
-                        saveTickets(tickets);
                         renderTickets();
                     }
                 });
@@ -212,7 +133,6 @@ export function initTicketsSection() {
         });
     }
 
-    // Filter Buttons Listener
     const filterBtns = document.querySelectorAll(".tickets-filter-btn");
     filterBtns.forEach(btn => {
         btn.addEventListener("click", () => {
@@ -223,7 +143,6 @@ export function initTicketsSection() {
         });
     });
 
-    // Create Ticket Modal Controller
     const modal = document.getElementById("create-ticket-modal");
     const openBtn = document.getElementById("open-create-ticket-modal");
     const closeBtn = document.getElementById("close-ticket-modal");
@@ -250,7 +169,7 @@ export function initTicketsSection() {
     }
 
     if (form) {
-        form.addEventListener("submit", (e) => {
+        form.addEventListener("submit", async (e) => {
             e.preventDefault();
 
             const title = document.getElementById("ticket-title-input")?.value || "Tiket Jalan-Jalan";
@@ -272,15 +191,17 @@ export function initTicketsSection() {
                 used: false
             };
 
-            tickets.unshift(newTicket);
-            saveTickets(tickets);
+            const submitBtn = form.querySelector(".ticket-submit-btn");
+            if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = "Menerbitkan…"; }
+
+            tickets = await addTicket(newTicket);
             renderTickets();
 
             form.reset();
             if (modal) modal.classList.remove("is-open");
+            if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = "Terbitkan Tiket Kencan ✨"; }
         });
     }
 
-    // Initial Render
     renderTickets();
 }

@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Masuk — Aurora</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&family=Great+Vibes&family=Manrope:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/variables.css">
+  <link rel="stylesheet" href="css/reset.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/aurora.css">
+  <link rel="stylesheet" href="css/effects/light-bg.css">
+  <style>
+    .login-body { min-height: 100vh; display:flex; align-items:center; justify-content:center; position:relative; overflow:hidden; }
+    .login-bg { position:fixed; inset:0; z-index:-10; }
+    .login-card {
+      width:min(420px, 90vw); background: var(--surface-glass); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+      border:1px solid var(--border); border-radius: var(--radius-lg); padding:32px 28px; box-shadow: var(--shadow-card); text-align:center;
+    }
+    .login-card__eyebrow { color:var(--muted); letter-spacing:6px; font-size:0.75rem; text-transform:uppercase; margin-bottom:10px; }
+    .login-card__title { font-family:var(--display-font); font-size:2.2rem; font-weight:700; margin-bottom:8px; }
+    .login-card__title span { color:var(--primary); }
+    .login-card__subtitle { color:var(--muted); font-size:0.95rem; margin-bottom:22px; line-height:1.6; }
+    .login-field { text-align:left; margin-bottom:16px; }
+    .login-field label { display:block; font-size:0.85rem; color:var(--muted); margin-bottom:6px; }
+    .login-field input { width:100%; background: var(--surface); border:1px solid var(--border); border-radius:12px; padding:14px 14px; color:var(--text); font-family:var(--body-font); box-sizing:border-box; outline:none; transition:border 0.2s; }
+    .login-field input:focus { border-color: var(--primary); box-shadow:0 0 0 3px rgba(255,94,168,0.15); }
+    .login-btn { width:100%; background: linear-gradient(135deg, var(--primary), var(--secondary)); border:none; border-radius:12px; padding:14px; color:white; font-weight:700; font-size:1rem; cursor:pointer; margin-top:8px; transition:transform 0.15s, opacity 0.2s; }
+    .login-btn:active { transform:scale(0.98); }
+    .login-btn:disabled { opacity:0.6; cursor:not-allowed; }
+    .login-feedback { min-height:20px; margin-top:12px; font-size:0.85rem; }
+    .login-feedback--error { color:#FF6B8A; }
+    .login-feedback--success { color:#6FAEFF; }
+    .login-hint { margin-top:18px; font-size:0.8rem; color:var(--muted); }
+    .login-hint code { background:var(--surface); padding:2px 6px; border-radius:6px; font-family:monospace; }
+  </style>
+  <script src="https://unpkg.com/es-module-shims@1.8.0/dist/es-module-shims.js"></script>
+  <script type="importmap">
+    {"imports":{"@supabase/supabase-js":"https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm"}}
+  </script>
+</head>
+<body class="login-body">
+  <div class="login-bg">
+    <canvas id="stars"></canvas>
+    <div class="moon"></div>
+    <div class="sun"></div><div class="sun-rays"></div>
+    <div class="cloud cloud--1"><div class="cloud__shape"></div></div>
+    <div class="cloud cloud--2"><div class="cloud__shape"></div></div>
+    <div class="cloud cloud--3"><div class="cloud__shape"></div></div>
+    <div class="ocean"><div class="ocean__gradient"></div><div class="ocean__wave ocean__wave--1"></div><div class="ocean__wave ocean__wave--2"></div><div class="ocean__wave ocean__wave--3"></div><div class="ocean__shimmer"></div></div>
+    <div class="gradient-bg"></div><div class="aurora"></div><div class="noise"></div>
+  </div>
+
+  <div class="login-card">
+    <p class="login-card__eyebrow">Our Cosmic Sanctuary</p>
+    <h1 class="login-card__title">Masuk ke Aurora<span>.</span></h1>
+    <p class="login-card__subtitle">Masukkan akses couple untuk membuka semua kenangan, lagu, dan tiket kita ✨</p>
+
+    <form id="login-form">
+      <div class="login-field">
+        <label for="login-email">Email Couple</label>
+        <input type="email" id="login-email" value="aurora@couple.local" required autocomplete="username">
+      </div>
+      <div class="login-field">
+        <label for="login-password">Password Rahasia</label>
+        <input type="password" id="login-password" placeholder="••••••" required autocomplete="current-password">
+      </div>
+      <button type="submit" class="login-btn" id="login-btn">Buka Aurora 💖</button>
+      <div class="login-feedback" id="login-feedback"></div>
+    </form>
+
+    <p class="login-hint">Hint: password = <code>020509</code> — sama seperti PIN vault rahasia 💫</p>
+  </div>
+
+  <div class="theme-transition-overlay" aria-hidden="true"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js"></script>
+  <script type="module">
+    import { supabase } from "./js/lib/supabaseClient.js";
+    import { COUPLE_EMAIL } from "./js/config.js";
+    import { initThemeToggle } from "./js/theme-toggle.js";
+
+    // Init theme
+    document.addEventListener('DOMContentLoaded', () => initThemeToggle());
+
+    const form = document.getElementById('login-form');
+    const emailEl = document.getElementById('login-email');
+    const passEl = document.getElementById('login-password');
+    const btn = document.getElementById('login-btn');
+    const feedback = document.getElementById('login-feedback');
+
+    // Jika sudah login, redirect
+    const { data } = await supabase.auth.getSession();
+    if (data.session) {
+      window.location.href = 'index.html';
+    }
+
+    // Auto-fill email
+    if (emailEl) emailEl.value = COUPLE_EMAIL;
+
+    function show(msg, type='error') {
+      feedback.textContent = msg;
+      feedback.className = 'login-feedback login-feedback--' + type;
+    }
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email = emailEl.value.trim();
+      const password = passEl.value;
+      if (!email || !password) { show('Isi email & password dulu ya ✨'); return; }
+
+      btn.disabled = true;
+      btn.textContent = 'Membuka…';
+      show('', 'success');
+
+      const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+      if (error) {
+        show('Gagal masuk: ' + error.message);
+        btn.disabled = false;
+        btn.textContent = 'Buka Aurora 💖';
+        // shake
+        if (typeof gsap !== 'undefined') {
+          gsap.fromTo('.login-card', {x:-8}, {x:8, duration:0.08, repeat:5, yoyo:true});
+        }
+        return;
+      }
+      show('Berhasil! Membuka Aurora… ✨', 'success');
+      // simpan & redirect
+      setTimeout(() => { window.location.href = 'index.html'; }, 600);
+    });
+
+    // Tiny stars canvas (reuse stars.js logic simplified)
+    const canvas = document.getElementById('stars');
+    if (canvas) {
+      const ctx = canvas.getContext('2d');
+      const resize = () => { canvas.width = innerWidth; canvas.height = innerHeight; };
+      resize(); addEventListener('resize', resize);
+      const stars = Array.from({length:120}, ()=>({x:Math.random()*canvas.width, y:Math.random()*canvas.height, r:Math.random()*1.2+0.3, a:Math.random(), s:Math.random()*0.02+0.005}));
+      (function draw(){ ctx.clearRect(0,0,canvas.width,canvas.height); stars.forEach(s=>{ s.a+=s.s; if(s.a>1||s.a<0.2)s.s*=-1; ctx.beginPath(); ctx.arc(s.x,s.y,s.r,0,Math.PI*2); ctx.fillStyle=`rgba(255,255,255,${Math.abs(s.a)})`; ctx.fill(); }); requestAnimationFrame(draw); })();
+    }
+    // aurora drift
+    const aur = document.querySelector('.aurora');
+    if (aur && typeof gsap!=='undefined') gsap.to(aur,{x:80,y:-40,scale:1.15,rotation:3,duration:12,repeat:-1,yoyo:true,ease:'sine.inOut'});
+  </script>
+</body>
+</html>

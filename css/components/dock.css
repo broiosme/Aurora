@@ -504,3 +504,152 @@
     }
 }
 
+/* =========================================
+   DOCK MORE MENU OVERLAY
+   ========================================= */
+
+.dock-more-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 2000;
+    display: none;
+    align-items: flex-end;
+    justify-content: center;
+    background: rgba(5, 8, 22, 0.6);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    opacity: 0;
+    transition: opacity 0.3s ease, display 0.3s ease;
+}
+
+.dock-more-overlay.is-visible {
+    display: flex;
+    opacity: 1;
+}
+
+.dock-more-panel {
+    position: relative;
+    width: min(320px, 92vw);
+    max-height: 80vh;
+    background: var(--surface-glass);
+    border: 1px solid var(--border);
+    border-radius: 24px;
+    box-shadow: var(--shadow-card);
+    padding: 20px 16px;
+    margin: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    animation: dockMoreSlideUp 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes dockMoreSlideUp {
+    from {
+        opacity: 0;
+        transform: translateY(24px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.dock-more-close {
+    position: absolute;
+    top: 10px;
+    right: 12px;
+    background: transparent;
+    border: none;
+    color: var(--muted);
+    font-size: 1.5rem;
+    line-height: 1;
+    cursor: pointer;
+    padding: 4px;
+    border-radius: 8px;
+    transition: color 0.2s ease;
+    z-index: 1;
+}
+
+.dock-more-close:hover {
+    color: var(--text);
+}
+
+.dock-more-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    padding: 12px 16px;
+    background: transparent;
+    border: none;
+    border-radius: 14px;
+    color: var(--text);
+    font-family: var(--body-font);
+    font-size: 0.95rem;
+    cursor: pointer;
+    text-align: left;
+    text-decoration: none;
+    transition: background 0.2s ease, color 0.2s ease;
+    position: relative;
+    overflow: hidden;
+}
+
+.dock-more-item::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: rgba(255, 255, 255, 0.03);
+    opacity: 0;
+    transition: opacity 0.2s ease;
+}
+
+.dock-more-item:hover::before,
+.dock-more-item:focus-visible::before {
+    opacity: 1;
+}
+
+.dock-more-item:hover {
+    background: rgba(255, 255, 255, 0.05);
+}
+
+.dock-more-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    flex-shrink: 0;
+}
+
+.dock-more-icon svg {
+    width: 20px;
+    height: 20px;
+    stroke: currentColor;
+    fill: none;
+    stroke-width: 2px;
+}
+
+.dock-more-label {
+    font-weight: 500;
+    letter-spacing: 0.2px;
+}
+
+/* Hide More button on desktop, show only on mobile */
+@media (min-width: 769px) {
+    .dock-item--more {
+        display: none !important;
+    }
+    .dock-more-overlay {
+        display: none !important;
+    }
+}
+
+/* On mobile, ensure dock items don't overflow */
+@media (max-width: 768px) {
+    .dock-item--book,
+    .dock-item--add,
+    .dock-item--theme {
+        display: none !important;
+    }
+}
+

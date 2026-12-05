@@ -1,74 +1,14 @@
-export const journeyMilestones = [
-    {
-        id: "m1",
-        date: "13 Juli 2024",
-        title: "Pertama Kali Bertemu",
-        subtitle: "Awal Dari Segala Cerita",
-        tag: "Awal Mula",
-        icon: "✨",
-        color: "#FF5EA8",
-        image: "assets/images/memory1.png",
-        description: "Momen pertama di mana takdir mempertemukan kita. Waktu seolah berhenti sejenak dan bintang-bintang tersenyum melihat awal kisah ini."
-    },
-    {
-        id: "m2",
-        date: "10 Agustus 2024",
-        title: "Senyum Pertama yang Memikat",
-        subtitle: "Cahaya di Tengah Malam",
-        tag: "Momen Manis",
-        icon: "💖",
-        color: "#7C5CFF",
-        image: "assets/images/memory2.png",
-        description: "Malam itu kamu tertawa lepas, dan di sanalah aku sadar bahwa senyummu adalah pemandangan terindah di alam semesta ini."
-    },
-    {
-        id: "m3",
-        date: "15 September 2024",
-        title: "Kencan Pertama & Percakapan Panjang",
-        subtitle: "Menyelami Duniamu",
-        tag: "First Date",
-        icon: "☕",
-        color: "#6FAEFF",
-        image: "assets/images/memory3.png",
-        description: "Duduk bersama selama berjam-jam tanpa terasa. Membicarakan segalanya mulai dari hal konyol hingga impian masa depan."
-    },
-    {
-        id: "m4",
-        date: "11 November 2024",
-        title: "Hari Spesial Kita",
-        subtitle: "Komitmen Bintang & Bulan",
-        tag: "Milestone",
-        icon: "🌙",
-        color: "#FFD166",
-        image: "assets/images/memory1.png",
-        description: "Hari di mana kita berjanji untuk saling menemani, tumbuh bersama, dan saling menjaga di setiap babak kehidupan."
-    },
-    {
-        id: "m5",
-        date: "25 Desember 2024",
-        title: "Petualangan Pertama Bersama",
-        subtitle: "Menjelajah Tempat Baru",
-        tag: "Perjalanan",
-        icon: "🗺️",
-        color: "#C084FC",
-        image: "assets/images/memory2.png",
-        description: "Jalan-jalan pertama ke tempat favorit baru. Mengambil banyak foto lucu dan menikmati setiap detik yang dihabiskan bersama."
-    },
-    {
-        id: "m6",
-        date: "Hari Ini & Selamanya",
-        title: "Menulis Bab Baru",
-        subtitle: "Bersama Menuju Langit Lebih Tinggi",
-        tag: "Masa Depan",
-        icon: "🚀",
-        color: "#7DD3FC",
-        image: "assets/images/memory3.png",
-        description: "Setiap hari bersamamu adalah hadiah terindah. Cerita ini masih panjang dan aku tidak sabar melewati ribuan esok bersamamu."
-    }
-];
+// =========================================
+// JOURNEY DATA — Milestone perjalanan (Supabase)
+// =========================================
+import { supabase } from "../lib/supabaseClient.js";
+import { USE_LOCAL_CACHE_FALLBACK } from "../config.js";
+
+export const journeyMilestones = [];
 
 const CUSTOM_MEMORIES_KEY = "aurora_custom_memories";
 const DELETED_MILESTONES_KEY = "aurora_deleted_milestones";
+const CACHE_KEY = "aurora_cache_journey";
 
 export function getDeletedMilestoneIds() {
     try {
@@ -88,32 +28,119 @@ export function getCustomMemories() {
     }
 }
 
-export function getStoredJourneyMilestones() {
+function getLocalJourney() {
     const deletedIds = getDeletedMilestoneIds();
     const activeInitial = journeyMilestones.filter(m => !deletedIds.includes(m.id));
     const customList = getCustomMemories();
     return [...activeInitial, ...customList];
 }
 
-export function deleteJourneyMilestone(id) {
-    if (String(id).startsWith("custom_")) {
-        const customList = getCustomMemories().filter(m => m.id !== id);
-        try {
-            localStorage.setItem(CUSTOM_MEMORIES_KEY, JSON.stringify(customList));
-        } catch (e) {
-            console.warn("Could not delete custom memory", e);
-        }
-    } else {
-        const deletedIds = getDeletedMilestoneIds();
-        if (!deletedIds.includes(id)) {
-            deletedIds.push(id);
-            try {
-                localStorage.setItem(DELETED_MILESTONES_KEY, JSON.stringify(deletedIds));
-            } catch (e) {
-                console.warn("Could not save deleted milestone ID", e);
-            }
-        }
-    }
-    return getStoredJourneyMilestones();
+function mapRow(row) {
+    return {
+        id: row.id,
+        date: row.date,
+        title: row.title,
+        subtitle: row.subtitle,
+        tag: row.tag,
+        icon: row.icon,
+        color: row.color,
+        image: row.image_url || row.image || null,
+        image_url: row.image_url,
+        description: row.description,
+        is_default: row.is_default,
+        created_at: row.created_at,
+    };
 }
 
+async function getOwnerId() {
+    try {
+        const { data } = await supabase.auth.getSession();
+        return data?.session?.user?.id || null;
+    } catch { return null; }
+}
+
+export async function getStoredJourneyMilestones() {
+    try {
+        const { data, error } = await supabase
+            .from("journey_milestones")
+            .select("*")
+            .order("created_at", { ascending: true });
+
+        if (error) throw error;
+
+        if (!data || data.length === 0) {
+            console.warn("[Journey] DB kosong, pakai local fallback");
+            if (USE_LOCAL_CACHE_FALLBACK) return getLocalJourney();
+            return [];
+        }
+
+        const mapped = data.map(mapRow);
+        try { localStorage.setItem(CACHE_KEY, JSON.stringify(mapped)); } catch {}
+        return mapped;
+    } catch (e) {
+        console.warn("[Journey] Supabase fetch gagal, fallback LS:", e?.message || e);
+        if (!USE_LOCAL_CACHE_FALLBACK) return [];
+        try {
+            const cached = localStorage.getItem(CACHE_KEY);
+            if (cached) return JSON.parse(cached);
+        } catch {}
+        return getLocalJourney();
+    }
+}
+
+export function getStoredJourneyMilestonesSync() {
+    return getLocalJourney();
+}
+
+export async function createJourneyMilestone(item) {
+    const owner_id = await getOwnerId();
+    const row = {
+        id: item.id,
+        date: item.date,
+        title: item.title,
+        subtitle: item.subtitle || item.tag,
+        tag: item.tag,
+        icon: item.icon,
+        color: item.color,
+        image_url: item.image || item.image_url,
+        description: item.description || item.story,
+        is_default: false,
+        owner_id,
+    };
+    try {
+        const { data, error } = await supabase.from("journey_milestones").insert(row).select().single();
+        if (error) throw error;
+        return mapRow(data);
+    } catch (e) {
+        console.warn("[Journey] create gagal, fallback LS:", e?.message);
+        const list = getCustomMemories();
+        list.push(item);
+        try { localStorage.setItem(CUSTOM_MEMORIES_KEY, JSON.stringify(list)); } catch {}
+        return item;
+    }
+}
+
+export async function saveCustomJourney(item) {
+    return createJourneyMilestone(item);
+}
+
+export async function deleteJourneyMilestone(id) {
+    try {
+        const { error } = await supabase.from("journey_milestones").delete().eq("id", id);
+        if (error) throw error;
+        return await getStoredJourneyMilestones();
+    } catch (e) {
+        console.warn("[Journey] delete gagal, fallback LS:", e?.message);
+        if (String(id).startsWith("custom_")) {
+            const customList = getCustomMemories().filter(m => m.id !== id);
+            try { localStorage.setItem(CUSTOM_MEMORIES_KEY, JSON.stringify(customList)); } catch {}
+        } else {
+            const deletedIds = getDeletedMilestoneIds();
+            if (!deletedIds.includes(id)) {
+                deletedIds.push(id);
+                try { localStorage.setItem(DELETED_MILESTONES_KEY, JSON.stringify(deletedIds)); } catch {}
+            }
+        }
+        return getLocalJourney();
+    }
+}

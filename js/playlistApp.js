@@ -5,6 +5,8 @@
 
 import { getAllSongs, addCustomSong, deleteSong, toggleFavorite, extractSpotifyId } from './data/playlistData.js';
 import { initThemeToggle } from './theme-toggle.js';
+import { requireAuthOrRedirect } from './lib/auth.js';
+import { migrateLocalToSupabaseIfNeeded } from './lib/migrateLocalToSupabase.js';
 
 // ===========================
 // STATE
@@ -17,16 +19,24 @@ let activeTag = "Semua";
 // ===========================
 // INIT
 // ===========================
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', async () => {
+    const session = await requireAuthOrRedirect();
+    if (!session) return;
+    migrateLocalToSupabaseIfNeeded().catch(()=>{});
     initThemeToggle();
     initStars();
-    allSongs = getAllSongs();
+    // Loading state
+    const listEl = document.getElementById('song-list');
+    if (listEl) listEl.innerHTML = `<div style="text-align:center; color:var(--muted); padding:40px;">Memuat playlist… ✨</div>`;
+    allSongs = await getAllSongs();
     
     renderHero();
     renderTagFilters();
     
     if (allSongs.length > 0) {
         renderFeatured(allSongs[0]);
+    } else {
+        resetFeaturedPlayer();
     }
     
     renderSongList();
@@ -282,10 +292,12 @@ function renderSongList() {
 
     // Favorite toggle button inside row
     list.querySelectorAll('.playlist-song-row__fav-btn').forEach(btn => {
-        btn.addEventListener('click', (e) => {
+        btn.addEventListener('click', async (e) => {
             e.stopPropagation();
             const songId = btn.dataset.songId;
-            allSongs = toggleFavorite(songId);
+            btn.textContent = '…';
+            btn.disabled = true;
+            allSongs = await toggleFavorite(songId);
             renderHero();
             renderSongList();
             
@@ -301,14 +313,16 @@ function renderSongList() {
 
     // Delete buttons
     list.querySelectorAll('.playlist-song-row__delete').forEach(btn => {
-        btn.addEventListener('click', (e) => {
+        btn.addEventListener('click', async (e) => {
             e.stopPropagation();
             const songId = btn.dataset.songId;
             const song = allSongs.find(s => s.id === songId);
             const songName = song ? song.title : 'lagu ini';
             
             if (confirm(`Hapus "${songName}" dari playlist kenangan?`)) {
-                allSongs = deleteSong(songId);
+                btn.textContent = '…';
+                btn.disabled = true;
+                allSongs = await deleteSong(songId);
                 renderHero();
                 renderTagFilters();
                 renderSongList();
@@ -360,9 +374,11 @@ function initQuickActions() {
     // Favorite toggle button in Now Playing card
     const favBtn = document.getElementById('featured-fav-btn');
     if (favBtn) {
-        favBtn.addEventListener('click', () => {
+        favBtn.addEventListener('click', async () => {
             if (!activeSongId) return;
-            allSongs = toggleFavorite(activeSongId);
+            favBtn.textContent = '…';
+            favBtn.disabled = true;
+            allSongs = await toggleFavorite(activeSongId);
             renderHero();
             renderSongList();
             
@@ -371,6 +387,7 @@ function initQuickActions() {
                 renderFeatured(activeSong);
                 showToast(activeSong.isFavorite ? `"${activeSong.title}" ditambahkan ke Favorit ❤️` : `"${activeSong.title}" dihapus dari Favorit`);
             }
+            favBtn.disabled = false;
         });
     }
 
@@ -427,7 +444,7 @@ function initModal() {
         });
     }
 
-    form.addEventListener('submit', (e) => {
+    form.addEventListener('submit', async (e) => {
         e.preventDefault();
 
         const title     = document.getElementById('song-title')?.value.trim();
@@ -440,6 +457,9 @@ function initModal() {
         const color     = document.getElementById('song-color')?.value || '#FF5EA8';
 
         if (!title || !artist) return;
+
+        const submitBtn = form.querySelector(".playlist-add-modal__submit");
+        if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = "Menyimpan…"; }
 
         const newSong = {
             id: `custom_${Date.now()}`,
@@ -454,7 +474,7 @@ function initModal() {
             isFavorite: false
         };
 
-        allSongs = addCustomSong(newSong);
+        allSongs = await addCustomSong(newSong);
         renderHero();
         renderTagFilters();
         renderSongList();
@@ -462,6 +482,7 @@ function initModal() {
         closeModal();
         form.reset();
         
+        if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = "Simpan Lagu ✨"; }
         showToast(`Lagu "${title}" berhasil ditambahkan! ✨`);
     });
 }

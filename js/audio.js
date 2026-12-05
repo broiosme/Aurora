@@ -35,8 +35,9 @@ function createAudioControlUI() {
     btn.className = "audio-control";
     btn.innerHTML = `
         <div class="audio-icon">
-            <svg viewBox="0 0 24 24" id="audio-svg">
-                <path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/>
+            <svg viewBox="0 0 24 24" id="audio-svg" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:20px;height:20px;">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 19" />
+                <polyline points="11 19 11 7" />
             </svg>
         </div>
         <div class="sound-waves">

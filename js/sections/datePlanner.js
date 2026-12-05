@@ -1,15 +1,16 @@
 // =========================================
 // INTERACTIVE ROMANTIC DATE PLANNER & TICKET GENERATOR
-// js/sections/datePlanner.js
+// js/sections/datePlanner.js (Supabase)
 // =========================================
+import { addTicket } from "../data/ticketsStore.js";
 
 const CUTE_MASCOTS = {
-    step1: `<svg viewBox="0 0 100 100" fill="none"><path d="M50 88C70 88 85 70 85 50C85 30 70 15 50 15C30 15 15 30 15 50C15 70 30 88 50 88Z" fill="#FFB7D5"/><circle cx="36" cy="46" r="6" fill="#10172D"/><circle cx="64" cy="46" r="6" fill="#10172D"/><ellipse cx="50" cy="58" rx="8" ry="6" fill="#FF5EA8"/><path d="M30 40C30 38 35 36 40 40" stroke="#10172D" stroke-width="2" stroke-linecap="round"/><path d="M60 40C60 38 65 36 70 40" stroke="#10172D" stroke-width="2" stroke-linecap="round"/><path d="M38 70C42 75 58 75 62 70" stroke="#10172D" stroke-width="3" stroke-linecap="round"/><path d="M20 25C22 15 32 18 36 24" stroke="#FF5EA8" stroke-width="4" stroke-linecap="round"/><path d="M80 25C78 15 68 18 64 24" stroke="#FF5EA8" stroke-width="4" stroke-linecap="round"/></svg>`,
-    step2: `<svg viewBox="0 0 100 100" fill="none"><rect x="20" y="25" width="60" height="55" rx="12" fill="#7C5CFF" fill-opacity="0.2" stroke="#7C5CFF" stroke-width="4"/><path d="M35 15V25M65 15V25" stroke="#FFD166" stroke-width="5" stroke-linecap="round"/><rect x="30" y="40" width="10" height="10" rx="3" fill="#FF5EA8"/><rect x="45" y="40" width="10" height="10" rx="3" fill="#FFD166"/><rect x="60" y="40" width="10" height="10" rx="3" fill="#7C5CFF"/><rect x="30" y="55" width="10" height="10" rx="3" fill="#6FAEFF"/><rect x="45" y="55" width="10" height="10" rx="3" fill="#FF5EA8"/><rect x="60" y="55" width="10" height="10" rx="3" fill="#FFD166"/></svg>`,
-    step3: `<svg viewBox="0 0 100 100" fill="none"><path d="M25 65C25 50 35 40 50 40C65 40 75 50 75 65C75 72 68 75 50 75C32 75 25 72 25 65Z" fill="#3BA4CF" fill-opacity="0.25" stroke="#3BA4CF" stroke-width="4"/><circle cx="50" cy="30" r="14" fill="#FFD166"/><path d="M15 80C30 75 70 75 85 80" stroke="#FF5EA8" stroke-width="4" stroke-linecap="round"/></svg>`,
-    step4: `<svg viewBox="0 0 100 100" fill="none"><path d="M50 78L22 46C12 36 12 20 26 14C36 10 45 16 50 22C55 16 64 10 74 14C88 20 88 36 78 46L50 78Z" fill="#FF5EA8" fill-opacity="0.8" stroke="#FF85C0" stroke-width="3"/><path d="M38 30C35 25 40 20 44 22" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round"/></svg>`,
-    step5: `<svg viewBox="0 0 100 100" fill="none"><path d="M30 40C30 25 45 15 65 20C80 25 85 40 75 55C65 70 45 80 25 75C15 72 10 60 20 50" fill="#FFD166" fill-opacity="0.3" stroke="#FFD166" stroke-width="4"/><circle cx="70" cy="30" r="4" fill="#FFFFFF"/><circle cx="40" cy="65" r="3" fill="#FFFFFF"/><circle cx="30" cy="30" r="2.5" fill="#FF5EA8"/></svg>`,
-    step6: `<svg viewBox="0 0 100 100" fill="none"><rect x="15" y="30" width="70" height="45" rx="10" fill="#FF5EA8" fill-opacity="0.2" stroke="#FFD166" stroke-width="3" stroke-dasharray="6 4"/><circle cx="50" cy="52" r="14" fill="#FFD166"/><path d="M45 52L49 56L56 47" stroke="#10172D" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>`
+    step1: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2z"/><path d="M12 12a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/><path d="M8.5 8.5a0.5 0.5 0 1 0 1 1"/><path d="M15.5 8.5a0.5 0.5 0 1 1-1-1"/></svg>`,
+    step2: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>`,
+    step3: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>`,
+    step4: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="12 2 22 12 12 22 2 12"/><polyline points="2 12 12 22 22 12"/></svg>`,
+    step5: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3L12 3z"/></svg>`,
+    step6: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v2z"/><path d="M13 5v2"/><path d="M13 11v2"/><path d="M13 17v2"/></svg>`
 };
 
 const DODGE_TEXTS = [
@@ -62,7 +63,7 @@ export function initDatePlanner() {
     }
 }
 
-function renderStep() {
+async function renderStep() {
     const container = document.getElementById("planner-card-container");
     if (!container) return;
 
@@ -88,7 +89,7 @@ function renderStep() {
             renderStep5(container);
             break;
         case 6:
-            renderStep6(container);
+            await renderStep6(container);
             break;
         default:
             renderStep1(container);
@@ -354,21 +355,36 @@ function renderStep5(container) {
 // =========================================
 // STEP 6: Issued Date Pass Ticket Voucher
 // =========================================
-function renderStep6(container) {
+async function renderStep6(container) {
     const couponCode = "LOVE-PASS-" + Math.floor(1000 + Math.random() * 9000);
     
-    // Save generated ticket to localStorage collection automatically
-    saveNewTicketToCollection({
-        id: "ticket-" + Date.now(),
-        category: "kencan",
-        title: `Kencan: ${state.location?.title || 'Jalan-Jalan'}`,
-        location: state.location?.title || 'Terserah Kamu',
-        date: `${state.day} • ${state.time}`,
-        code: couponCode,
-        note: `Bawa: ${state.gift?.title || 'Senyuman'} • Penutup: ${state.after?.title || 'Es Krim'}`,
-        theme: "rose",
-        used: false
-    });
+    // Save generated ticket to Supabase collection automatically
+    try {
+        await addTicket({
+            id: "ticket-" + Date.now(),
+            category: "kencan",
+            title: `Kencan: ${state.location?.title || 'Jalan-Jalan'}`,
+            location: state.location?.title || 'Terserah Kamu',
+            date: `${state.day} • ${state.time}`,
+            code: couponCode,
+            note: `Bawa: ${state.gift?.title || 'Senyuman'} • Penutup: ${state.after?.title || 'Es Krim'}`,
+            theme: "rose",
+            used: false
+        });
+    } catch (e) {
+        // Fallback LS jika supabase gagal
+        saveNewTicketToCollection({
+            id: "ticket-" + Date.now(),
+            category: "kencan",
+            title: `Kencan: ${state.location?.title || 'Jalan-Jalan'}`,
+            location: state.location?.title || 'Terserah Kamu',
+            date: `${state.day} • ${state.time}`,
+            code: couponCode,
+            note: `Bawa: ${state.gift?.title || 'Senyuman'} • Penutup: ${state.after?.title || 'Es Krim'}`,
+            theme: "rose",
+            used: false
+        });
+    }
 
     container.innerHTML = `
         <div class="planner-mascot" style="width:80px;height:80px;margin-bottom:8px;">${CUTE_MASCOTS.step6}</div>

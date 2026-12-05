@@ -1,21 +1,28 @@
 import { getStoredChapters, saveChapter, deleteChapter } from "./data/bookData.js";
 import { initThemeToggle } from "./theme-toggle.js";
+import { requireAuthOrRedirect } from "./lib/auth.js";
+import { migrateLocalToSupabaseIfNeeded } from "./lib/migrateLocalToSupabase.js";
 
 let chapters = [];
 let currentIndex = 0;
 
-document.addEventListener("DOMContentLoaded", () => {
+document.addEventListener("DOMContentLoaded", async () => {
+    const session = await requireAuthOrRedirect();
+    if (!session) return;
+    migrateLocalToSupabaseIfNeeded().catch(()=>{});
     initThemeToggle();
-    initBookApp();
+    await initBookApp();
 });
 
-function initBookApp() {
-    chapters = getStoredChapters();
+async function initBookApp() {
     initCanvasStars();
+    // Loading
+    const leftBody = document.querySelector("#left-sheet-body");
+    if (leftBody) leftBody.textContent = "Memuat bab… ✨";
+    chapters = await getStoredChapters();
 
     renderCurrentChapter();
 
-    // Event listeners for page controls
     const prevBtn = document.querySelector("#prev-page-btn");
     const nextBtn = document.querySelector("#next-page-btn");
     const tocBtn = document.querySelector("#toc-btn");
@@ -29,7 +36,6 @@ function initBookApp() {
     if (addBtn) addBtn.addEventListener("click", openAddChapterModal);
     if (deleteBtn) deleteBtn.addEventListener("click", handleDeleteActiveChapter);
 
-    // Modal close listeners
     document.querySelectorAll(".book-modal-close").forEach(btn => {
         btn.addEventListener("click", (e) => {
             const modal = e.target.closest(".book-toc-modal, .book-add-modal");
@@ -40,7 +46,6 @@ function initBookApp() {
         });
     });
 
-    // Close modal on backdrop click
     document.querySelectorAll(".book-toc-modal, .book-add-modal").forEach(modal => {
         modal.addEventListener("click", (e) => {
             if (e.target === modal) {
@@ -50,7 +55,6 @@ function initBookApp() {
         });
     });
 
-    // Form submit for new chapter
     const addForm = document.querySelector("#add-chapter-form");
     if (addForm) {
         addForm.addEventListener("submit", handleAddChapterSubmit);
@@ -101,7 +105,6 @@ function renderCurrentChapter() {
     if (leftHeaderChapter) leftHeaderChapter.textContent = `Bab ${chapter.chapterNumber || (currentIndex + 1)}`;
     if (leftHeaderDate) leftHeaderDate.textContent = chapter.date;
 
-    // Split text paragraphs if long
     const paragraphs = chapter.content.split("\n\n");
     const midPoint = Math.ceil(paragraphs.length / 2);
 
@@ -112,19 +115,17 @@ function renderCurrentChapter() {
     if (rightTitle) rightTitle.textContent = `${chapter.title} (Lanjutan)`;
     if (rightBody) rightBody.textContent = rightContent;
 
-    // Clean Linear Page Numbering (1 -> 2 -> 3 -> 4...)
     const pageNum = currentIndex + 1;
 
     if (leftFooterPage) leftFooterPage.textContent = `Halaman ${pageNum}`;
     if (rightFooterPage) rightFooterPage.textContent = `Halaman ${pageNum} (Lanjutan)`;
     if (pageIndicator) pageIndicator.textContent = `Halaman ${pageNum} dari ${total} — Bab ${chapter.chapterNumber || pageNum}`;
 
-    // Update prev/next button state
     if (prevBtn) prevBtn.disabled = (currentIndex === 0);
     if (nextBtn) nextBtn.disabled = (currentIndex === total - 1);
 }
 
-function handleDeleteActiveChapter() {
+async function handleDeleteActiveChapter() {
     if (chapters.length === 0) {
         alert("Tidak ada bab novel untuk dihapus.");
         return;
@@ -135,11 +136,14 @@ function handleDeleteActiveChapter() {
     const confirmDelete = confirm(`Apakah Anda yakin ingin menghapus "${currentChap.title}"?`);
     if (!confirmDelete) return;
 
-    chapters = deleteChapter(currentChap.id);
+    const btn = document.querySelector("#delete-chapter-btn");
+    if (btn) { btn.disabled = true; btn.textContent = "Menghapus…"; }
+    chapters = await deleteChapter(currentChap.id);
     if (currentIndex >= chapters.length) {
         currentIndex = Math.max(0, chapters.length - 1);
     }
     renderCurrentChapter();
+    if (btn) { btn.disabled = false; btn.innerHTML = '<span>🗑️</span> <span class="btn-label">Hapus Bab</span>'; }
     alert("✨ Bab novel berhasil dihapus!");
 }
 
@@ -216,12 +220,14 @@ function openTocModal() {
     });
 
     tocList.querySelectorAll(".book-toc-item__delete").forEach(btn => {
-        btn.addEventListener("click", (e) => {
+        btn.addEventListener("click", async (e) => {
             e.stopPropagation();
             const id = btn.dataset.id;
             const chap = chapters.find(c => c.id === id);
             if (chap && confirm(`Apakah Anda yakin ingin menghapus Bab "${chap.title}"?`)) {
-                chapters = deleteChapter(id);
+                btn.textContent = "…";
+                btn.disabled = true;
+                chapters = await deleteChapter(id);
                 if (currentIndex >= chapters.length) {
                     currentIndex = Math.max(0, chapters.length - 1);
                 }
@@ -244,7 +250,7 @@ function openAddChapterModal() {
     }
 }
 
-function handleAddChapterSubmit(e) {
+async function handleAddChapterSubmit(e) {
     e.preventDefault();
     const form = e.target;
     const title = form.querySelector("#chap-title").value.trim();
@@ -257,6 +263,9 @@ function handleAddChapterSubmit(e) {
         return;
     }
 
+    const submitBtn = form.querySelector('button[type="submit"]');
+    if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = "Menyimpan…"; }
+
     const newChap = {
         id: "chap_" + Date.now(),
         chapterNumber: chapters.length + 1,
@@ -266,7 +275,7 @@ function handleAddChapterSubmit(e) {
         content
     };
 
-    chapters = saveChapter(newChap);
+    chapters = await saveChapter(newChap);
     currentIndex = chapters.length - 1;
     renderCurrentChapter();
 
@@ -276,6 +285,7 @@ function handleAddChapterSubmit(e) {
         document.body.style.overflow = "";
     }
     form.reset();
+    if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = "Simpan Bab Novel ✨"; }
 
     alert("✨ Bab cerita novel baru berhasil ditambahkan!");
 }

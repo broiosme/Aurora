@@ -21,6 +21,16 @@
         href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Great+Vibes&family=Manrope:wght@300;400;500;600;700&display=swap"
         rel="stylesheet">
 
+    <!-- Supabase Importmap — es-module-shims harus sebelum importmap -->
+    <script src="https://unpkg.com/es-module-shims@1.8.0/dist/es-module-shims.js"></script>
+    <script type="importmap">
+    {
+        "imports": {
+            "@supabase/supabase-js": "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm"
+        }
+    }
+    </script>
+
     <!-- CSS -->
 
     <link rel="stylesheet" href="css/variables.css">
@@ -65,7 +75,11 @@
     <!-- Modern Floating Glass Pill Navbar Header -->
     <header class="tickets-nav-header">
         <a href="index.html" class="tickets-nav-header__back" title="Kembali ke Beranda">
-            <span>🌌</span> <span class="btn-label">Kembali</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:20px;height:20px;">
+                <line x1="19" y1="12" x2="5" y2="12" />
+                <polyline points="12 19 5 12 12 5" />
+            </svg>
+            <span class="btn-label">Kembali</span>
         </a>
 
         <h1 class="tickets-nav-header__title">
@@ -74,16 +88,40 @@
 
         <div class="tickets-nav-header__actions">
             <button type="button" class="tickets-action-btn" id="open-create-ticket-modal" title="Buat Tiket Manual">
-                <span>✨</span> <span class="btn-label">Buat Manual</span>
+                <span class="btn-label">Buat Manual</span>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:20px;height:20px;">
+                    <line x1="12" y1="5" x2="12" y2="19" />
+                    <line x1="5" y1="12" x2="19" y2="12" />
+                </svg>
             </button>
             <button type="button" class="tickets-action-btn tickets-action-btn--theme" id="theme-toggle" title="Mode Pantai">
-                <span>☀️</span> <span class="btn-label">Mode Pantai</span>
+                <span class="btn-label">Mode Pantai</span>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:20px;height:20px;">
+                    <circle cx="12" cy="12" r="5" />
+                    <line x1="12" y1="1" x2="12" y2="3" />
+                    <line x1="12" y1="21" x2="12" y2="23" />
+                    <line x1="4.22" y1="4.22" x2="5.64" y2="5.64" />
+                    <line x1="18.36" y1="18.36" x2="19.78" y2="19.78" />
+                    <line x1="1" y1="12" x2="3" y2="12" />
+                    <line x1="21" y1="12" x2="23" y2="12" />
+                    <line x1="4.22" y1="19.78" x2="5.64" y2="18.36" />
+                    <line x1="18.36" y1="5.64" x2="19.78" y2="4.22" />
+                </svg>
             </button>
             <a href="book.html" class="tickets-action-btn" title="Buku Cerita Kita">
-                <span>📖</span> <span class="btn-label">Novel</span>
+                <span class="btn-label">Novel</span>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:20px;height:20px;">
+                    <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+                    <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+                </svg>
             </a>
             <a href="playlist.html" class="tickets-action-btn" title="Playlist Kita">
-                <span>🎵</span> <span class="btn-label">Playlist</span>
+                <span class="btn-label">Playlist</span>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:20px;height:20px;">
+                    <path d="M9 18V5l12-2v13" />
+                    <circle cx="6" cy="18" r="3" />
+                    <circle cx="18" cy="16" r="3" />
+                </svg>
             </a>
         </div>
     </header>

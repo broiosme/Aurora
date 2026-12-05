@@ -1,4 +1,7 @@
-import { memories } from "../data/memories.js";
+// =========================================
+// STARS — Render bintang kenangan dari Supabase (dinamis)
+// =========================================
+import { getAllMemories } from "../data/memories.js";
 import { openMemory } from "./modal.js";
 
 const sky = document.querySelector(".sky");
@@ -8,12 +11,22 @@ const tooltip = document.createElement("div");
 tooltip.className = "star-tooltip";
 document.body.appendChild(tooltip);
 
-export function createStars() {
+let allMemories = [];
 
+export async function createStars() {
     if (!sky) return;
 
-    memories.forEach(memory => {
+    // Bersihkan bintang lama
+    sky.querySelectorAll(".memory-star").forEach(s => s.remove());
 
+    allMemories = await getAllMemories();
+
+    if (allMemories.length === 0) {
+        console.log("[Stars] Tidak ada data bintang. Tambah via menu 'Tambah Bintang'.");
+        return;
+    }
+
+    allMemories.forEach(memory => {
         const star = document.createElement("button");
 
         star.className = "memory-star";
@@ -42,16 +55,14 @@ export function createStars() {
                 boxShadow: "0 0 45px rgba(255,226,154,1)"
             });
 
-            // Show tooltip
-            const labelText = memory.starName 
-                ? `${memory.title} (${memory.starName}) — ${memory.date}` 
+            const labelText = memory.starName
+                ? `${memory.title} (${memory.starName}) — ${memory.date}`
                 : `${memory.title} — ${memory.date}`;
             tooltip.textContent = labelText;
             tooltip.classList.add("visible");
         });
 
         star.addEventListener("mousemove", (e) => {
-            // Follow cursor with offset
             tooltip.style.left = `${e.clientX + 16}px`;
             tooltip.style.top = `${e.clientY - 10}px`;
         });
@@ -66,7 +77,6 @@ export function createStars() {
                     : "0 0 18px rgba(255,226,154,0.8), 0 0 50px rgba(255,226,154,0.25)"
             });
 
-            // Hide tooltip
             tooltip.classList.remove("visible");
         });
 
@@ -74,7 +84,7 @@ export function createStars() {
         star.addEventListener("touchstart", (e) => {
             e.preventDefault();
             e.stopPropagation();
-            openMemory(memory.id);
+            openMemory(memory);
         }, { passive: false });
 
         // Click Star
@@ -82,7 +92,7 @@ export function createStars() {
             e.preventDefault();
             e.stopPropagation();
             if (typeof openMemory === "function") {
-                openMemory(memory.id);
+                openMemory(memory);
             } else {
                 console.log(memory);
             }
@@ -98,7 +108,13 @@ export function createStars() {
             ease: "sine.inOut",
             delay: gsap.utils.random(0, 4)
         });
-
     });
+}
 
+export function getAllMemoriesLocal() {
+    return allMemories;
+}
+
+export function findMemoryById(id) {
+    return allMemories.find(m => m.id == id);
 }

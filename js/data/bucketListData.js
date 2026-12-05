@@ -1,63 +1,10 @@
-const STORAGE_KEY = "aurora_bucket_list_state";
+import { supabase } from "../lib/supabaseClient.js";
+import { USE_LOCAL_CACHE_FALLBACK } from "../config.js";
 
-export const initialBucketList = [
-    {
-        id: "b1",
-        title: "Stargazing di Atas Bukit",
-        category: "Petualangan",
-        icon: "🌌",
-        description: "Melihat bintang jatuh bareng sambil minum teh hangat di bawah langit malam."
-    },
-    {
-        id: "b2",
-        title: "Nonton Konser Musik Favorit Bareng",
-        category: "Kenangan",
-        icon: "🎙️",
-        description: "Bernyanyi keras-keras di tengah kerumunan lagu kesayangan kita."
-    },
-    {
-        id: "b3",
-        title: "Picnic Santai di Taman Saat Sunset",
-        category: "Santai",
-        icon: "🧺",
-        description: "Bawa camilan buatan sendiri, mengobrol dan menikmati matahari terbenam."
-    },
-    {
-        id: "b4",
-        title: "Road Trip ke Pantai Rahasia",
-        category: "Travel",
-        icon: "🌊",
-        description: "Mendengarkan playlist perjalanan dan main ombak di tepi pantai."
-    },
-    {
-        id: "b5",
-        title: "Masak Resep Baru Bersama di Dapur",
-        category: "Home",
-        icon: "🍳",
-        description: "Coba resep kue/makanan baru meskipun nanti berantakan tapi seru!"
-    },
-    {
-        id: "b6",
-        title: "Beli Baju / Jaket Couple Konyol",
-        category: "Fun",
-        icon: "👕",
-        description: "Pakai baju pasangan yang lucunya bikin senyum-senyum sendiri."
-    },
-    {
-        id: "b7",
-        title: "Foto Box Polaroid Tema Retro",
-        category: "Kenangan",
-        icon: "📸",
-        description: "Cetak strip foto ekspresi konyol dan tempel di tempat favorit."
-    },
-    {
-        id: "b8",
-        title: "Merayakan 1000+ Hari Bersama",
-        category: "Milestone",
-        icon: "💎",
-        description: "Makan malam romantis untuk merayakan perjalanan panjang cinta kita."
-    }
-];
+const STORAGE_KEY = "aurora_bucket_list_state";
+const CACHE_KEY = "aurora_cache_bucket";
+
+export const initialBucketList = [];
 
 export function getStoredBucketListState() {
     try {
@@ -67,11 +14,80 @@ export function getStoredBucketListState() {
         return {};
     }
 }
-
 export function saveBucketListState(state) {
     try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        localStorage.setItem(CACHE_KEY, JSON.stringify(state));
     } catch (e) {
         console.warn("Unable to save bucket list state", e);
     }
+}
+
+async function getOwnerId() {
+    try {
+        const { data } = await supabase.auth.getSession();
+        return data?.session?.user?.id || null;
+    } catch { return null; }
+}
+
+export async function getStoredBucketListStateAsync() {
+    try {
+        const owner_id = await getOwnerId();
+        if (!owner_id) throw new Error("No session");
+
+        const { data, error } = await supabase
+            .from("bucket_completions")
+            .select("bucket_id, is_completed")
+            .eq("owner_id", owner_id);
+
+        if (error) throw error;
+
+        const map = {};
+        (data || []).forEach(row => {
+            if (row.is_completed) map[row.bucket_id] = true;
+        });
+        try { localStorage.setItem(CACHE_KEY, JSON.stringify(map)); } catch {}
+        return map;
+    } catch (e) {
+        console.warn("[Bucket] Supabase fetch gagal, fallback LS:", e?.message);
+        if (!USE_LOCAL_CACHE_FALLBACK) return {};
+        try {
+            const cached = localStorage.getItem(CACHE_KEY);
+            if (cached) return JSON.parse(cached);
+        } catch {}
+        return getStoredBucketListState();
+    }
+}
+
+export async function saveBucketListStateAsync(bucketId, isCompleted) {
+    const owner_id = await getOwnerId();
+    const current = getStoredBucketListState();
+    current[bucketId] = isCompleted;
+    if (!isCompleted) delete current[bucketId];
+    saveBucketListState(current);
+
+    if (!owner_id) {
+        console.warn("[Bucket] No owner_id, hanya simpan LS");
+        return current;
+    }
+    try {
+        if (isCompleted) {
+            const { error } = await supabase.from("bucket_completions").upsert(
+                { bucket_id: bucketId, is_completed: true, owner_id },
+                { onConflict: "bucket_id,owner_id" }
+            );
+            if (error) throw error;
+        } else {
+            const { error } = await supabase.from("bucket_completions").delete()
+                .eq("bucket_id", bucketId).eq("owner_id", owner_id);
+            if (error) throw error;
+        }
+    } catch (e) {
+        console.warn("[Bucket] Supabase save gagal:", e?.message);
+    }
+    return current;
+}
+
+export async function getBucketState() {
+    return getStoredBucketListStateAsync();
 }

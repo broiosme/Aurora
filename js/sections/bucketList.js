@@ -1,6 +1,6 @@
-import { initialBucketList, getStoredBucketListState, saveBucketListState } from "../data/bucketListData.js";
+import { initialBucketList, getStoredBucketListState, saveBucketListState, getStoredBucketListStateAsync, saveBucketListStateAsync } from "../data/bucketListData.js";
 
-export function initBucketListSection() {
+export async function initBucketListSection() {
     const gridContainer = document.querySelector("#bucket-list .bucket-grid");
     const progressFill = document.querySelector("#bucket-list .bucket-progress__fill");
     const progressText = document.querySelector("#bucket-list .bucket-progress__text");
@@ -8,7 +8,9 @@ export function initBucketListSection() {
 
     if (!gridContainer) return;
 
-    const storedState = getStoredBucketListState();
+    // Coba ambil dari Supabase dulu, fallback ke LS
+    let storedState = {};
+    try { storedState = await getStoredBucketListStateAsync(); } catch { storedState = getStoredBucketListState(); }
 
     function updateProgress() {
         const total = initialBucketList.length;
@@ -30,7 +32,7 @@ export function initBucketListSection() {
                 <div class="bucket-card__check-wrap">
                     <input type="checkbox" id="bucket-${item.id}" ${isChecked ? 'checked' : ''}>
                     <label for="bucket-${item.id}" class="bucket-card__checkbox">
-                        <svg class="check-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
+                        <svg class="check-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <polyline points="20 6 9 17 4 12"></polyline>
                         </svg>
                     </label>
@@ -50,14 +52,18 @@ export function initBucketListSection() {
     updateProgress();
 
     // Event Delegation for checkbox clicks
-    gridContainer.addEventListener("change", (e) => {
+    gridContainer.addEventListener("change", async (e) => {
         if (e.target.matches("input[type='checkbox']")) {
             const card = e.target.closest(".bucket-card");
             const itemId = card.dataset.id;
             const checked = e.target.checked;
 
+            // Optimistic UI
             storedState[itemId] = checked;
+            if (!checked) delete storedState[itemId];
+            // Save LS instant + Supabase async
             saveBucketListState(storedState);
+            try { await saveBucketListStateAsync(itemId, checked); } catch (err) { console.warn(err); }
 
             if (checked) {
                 card.classList.add("is-completed");

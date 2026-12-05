@@ -6,11 +6,16 @@
 import { initThemeToggle } from './theme-toggle.js';
 import { initTicketsSection } from './sections/tickets.js';
 import { initDatePlanner } from './sections/datePlanner.js';
+import { requireAuthOrRedirect } from './lib/auth.js';
+import { migrateLocalToSupabaseIfNeeded } from './lib/migrateLocalToSupabase.js';
 
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', async () => {
+    const session = await requireAuthOrRedirect();
+    if (!session) return;
+    migrateLocalToSupabaseIfNeeded().catch(()=>{});
     initThemeToggle();
     initStars();
-    initTicketsSection();
+    await initTicketsSection();
     initDatePlanner();
 });
 
