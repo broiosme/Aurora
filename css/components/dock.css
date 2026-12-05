@@ -648,7 +648,8 @@
 @media (max-width: 768px) {
     .dock-item--book,
     .dock-item--add,
-    .dock-item--theme {
+    .dock-item--theme,
+    .dock-item--logout {
         display: none !important;
     }
 }
