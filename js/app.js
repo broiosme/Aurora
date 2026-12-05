@@ -83,6 +83,14 @@ document.addEventListener("DOMContentLoaded", async () => {
         });
     }
 
+    // Desktop logout button
+    const logoutBtn = document.getElementById("logout-btn");
+    if (logoutBtn) {
+        logoutBtn.addEventListener("click", () => {
+            logout();
+        });
+    }
+
     // More menu: Tambah Bintang
     const moreAddStar = document.getElementById("more-add-star-btn");
     if (moreAddStar) {
